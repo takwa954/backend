@@ -22,4 +22,5 @@ public interface AnomalyRepository extends JpaRepository<Anomaly, Long> {
 
     // anomalies في فترة (اختياري)
     List<Anomaly> findByBinIdAndDetectedAtBetweenOrderByDetectedAtDesc(Long binId, Instant from, Instant to);
+   
 }

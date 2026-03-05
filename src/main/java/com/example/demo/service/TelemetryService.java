@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.TelemetryResponse;
 import com.example.demo.entity.Bin;
 import com.example.demo.entity.BinTelemetry;
 import com.example.demo.repository.BinRepository;
@@ -16,22 +17,25 @@ public class TelemetryService {
     private final BinRepository binRepository;
     private final BinTelemetryRepository telemetryRepository;
     private final AnomalyDetectionService anomalyDetectionService;
+    private final AlertRuleService alertRuleService; // ✅ جديد
 
     public TelemetryService(BinRepository binRepository,
                             BinTelemetryRepository telemetryRepository,
-                            AnomalyDetectionService anomalyDetectionService) {
+                            AnomalyDetectionService anomalyDetectionService,
+                            AlertRuleService alertRuleService) { // ✅ جديد
         this.binRepository = binRepository;
         this.telemetryRepository = telemetryRepository;
         this.anomalyDetectionService = anomalyDetectionService;
+        this.alertRuleService = alertRuleService; // ✅ جديد
     }
 
     @Transactional
-    public BinTelemetry saveTelemetry(String binCode,
-                                     short fillLevel,
-                                     Short batteryLevel,
-                                     BigDecimal weightKg,
-                                     String status,
-                                     String source) {
+    public TelemetryResponse saveTelemetry(String binCode,
+                                          short fillLevel,
+                                          Short batteryLevel,
+                                          BigDecimal weightKg,
+                                          String status,
+                                          String source) {
 
         // 1) نجيب bin
         Bin bin = binRepository.findByBinCode(binCode)
@@ -43,13 +47,8 @@ public class TelemetryService {
         telemetry.setTimestamp(Instant.now());
         telemetry.setFillLevel(fillLevel);
 
-        if (batteryLevel != null) {
-            telemetry.setBatteryLevel(batteryLevel.shortValue());
-        }
-
-        if (weightKg != null) {
-            telemetry.setWeightKg(weightKg);
-        }
+        if (batteryLevel != null) telemetry.setBatteryLevel(batteryLevel);
+        if (weightKg != null) telemetry.setWeightKg(weightKg);
 
         telemetry.setStatus(status);
         telemetry.setSource(source);
@@ -57,11 +56,27 @@ public class TelemetryService {
         // 3) save في DB
         BinTelemetry saved = telemetryRepository.save(telemetry);
 
-        // ✅ 4) Evaluate anomalies + persist
+        // 4) anomalies
         anomalyDetectionService.evaluateAndPersist(bin, saved);
 
-        System.out.println("✅ Telemetry saved + anomalies evaluated for bin: " + binCode);
+        // ✅ 5) alerts (AUTO)
+        alertRuleService.evaluateAndCreateAlerts(bin, saved);
 
-        return saved;
+        // ✅ 6) build response داخل transaction (حل Lazy)
+        TelemetryResponse res = new TelemetryResponse();
+        res.id = saved.getId();
+        res.binCode = bin.getBinCode();
+        res.fillLevel = saved.getFillLevel();
+        res.batteryLevel = saved.getBatteryLevel();
+        res.status = saved.getStatus();
+        res.source = saved.getSource();
+        res.timestamp = saved.getTimestamp();
+
+        if (bin.getZone() != null) {
+            res.zoneId = bin.getZone().getId();
+            res.zoneName = bin.getZone().getName();
+        }
+
+        return res;
     }
 }

@@ -2,6 +2,7 @@ package com.example.demo.config;
 
 import com.example.demo.security.JwtAuthFilter;
 import com.example.demo.security.JwtService;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -33,13 +34,17 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(Customizer.withDefaults()) // ✅ now it will use bean below
+                .cors(Customizer.withDefaults())
                 .sessionManagement(sm ->
                         sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
 
-                        // PUBLIC
+                        // allow error dispatch
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/error").permitAll()
+
+                        // PUBLIC endpoints
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -59,10 +64,14 @@ public class SecurityConfig {
                         // MISSIONS
                         .requestMatchers("/api/missions/**")
                         .hasAnyRole("ADMIN", "MUNICIPALITY", "DRIVER")
+                        
+                        .requestMatchers("/api/truck-locations").permitAll()
+                        
+                        
+                        
+                        .requestMatchers("/ws/**").permitAll()
 
                         // DRIVERS
-                        .requestMatchers(HttpMethod.POST, "/api/drivers/**")
-                        .hasAnyRole("ADMIN", "MUNICIPALITY")
                         .requestMatchers("/api/drivers/**")
                         .hasAnyRole("ADMIN", "MUNICIPALITY")
 
@@ -73,16 +82,28 @@ public class SecurityConfig {
         return http.build();
     }
 
-   
+    // ✅ CORS FIXED FOR ANGULAR
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
-        config.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
+        // Allow any localhost port (4200, 5173, etc.)
+        config.setAllowedOriginPatterns(List.of("http://localhost:*"));
+
+        config.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
+
+        config.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "Origin",
+                "X-Requested-With"
+        ));
+
         config.setExposedHeaders(List.of("Authorization"));
-        config.setAllowCredentials(true);
+
+        // JWT ما يحتاجش cookies
+        config.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

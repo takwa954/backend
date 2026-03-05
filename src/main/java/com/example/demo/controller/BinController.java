@@ -1,6 +1,8 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.BinRequest;
+import com.example.demo.dto.BinStatusDto;
+import com.example.demo.service.BinStatusService;
 import com.example.demo.dto.BinResponse;
 import com.example.demo.service.BinService;
 import jakarta.validation.Valid;
@@ -12,12 +14,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/bins")
 public class BinController {
+	private final BinService service;
+	private final BinStatusService binStatusService;
 
-    private final BinService service;
-
-    public BinController(BinService service) {
-        this.service = service;
-    }
+	public BinController(BinService service, BinStatusService binStatusService) {
+	    this.service = service;
+	    this.binStatusService = binStatusService;
+	}
 
     @GetMapping
     public List<BinResponse> list() {
@@ -27,6 +30,10 @@ public class BinController {
     @GetMapping("/{id}")
     public BinResponse get(@PathVariable Long id) {
         return service.findById(id);
+    }
+    @GetMapping("/status")
+    public List<BinStatusDto> status() {
+        return binStatusService.getBinsWithLatestTelemetry();
     }
 
     @PostMapping

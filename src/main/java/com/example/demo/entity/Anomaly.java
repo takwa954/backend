@@ -1,8 +1,12 @@
 package com.example.demo.entity;
 
+import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.Type;
+
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 @Entity
 @Table(name = "anomalies",
@@ -31,8 +35,9 @@ public class Anomaly {
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal score;
 
+    @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
-    private String details;
+    private Map<String, Object> details;
 
     @Column(name = "detected_at", nullable = false)
     private Instant detectedAt;
@@ -48,7 +53,8 @@ public class Anomaly {
         if (detectedAt == null) detectedAt = Instant.now();
     }
 
-    // getters/setters
+    // ===== GETTERS & SETTERS =====
+
     public Long getId() { return id; }
 
     public Bin getBin() { return bin; }
@@ -66,8 +72,8 @@ public class Anomaly {
     public BigDecimal getScore() { return score; }
     public void setScore(BigDecimal score) { this.score = score; }
 
-    public String getDetails() { return details; }
-    public void setDetails(String details) { this.details = details; }
+    public Map<String, Object> getDetails() { return details; }
+    public void setDetails(Map<String, Object> details) { this.details = details; }
 
     public Instant getDetectedAt() { return detectedAt; }
     public void setDetectedAt(Instant detectedAt) { this.detectedAt = detectedAt; }

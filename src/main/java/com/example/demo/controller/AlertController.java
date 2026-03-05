@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.dto.*;
 import com.example.demo.service.AlertService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 
@@ -21,13 +22,13 @@ public class AlertController {
         return alertService.create(req);
     }
 
-    // all open alerts
+    // ✅ all open alerts
     @GetMapping("/open")
     public List<AlertResponse> openAlerts() {
         return alertService.getOpenAlerts();
     }
 
-    // alerts by bin
+    // ✅ alerts by bin
     @GetMapping("/bins/{binId}")
     public List<AlertResponse> byBin(
             @PathVariable Long binId,
@@ -36,12 +37,29 @@ public class AlertController {
         return alertService.getAlertsByBin(binId, onlyOpen);
     }
 
-    // resolve
-    @PatchMapping("/{alertId}/resolve")
+    // ✅ details
+    @GetMapping("/{alertId}")
+    public AlertDetailsResponse details(@PathVariable Long alertId) {
+        return alertService.getAlertDetails(alertId);
+    }
+
+    // ✅ resolve
+    @PatchMapping("/{id}/resolve")
     public AlertResponse resolve(
-            @PathVariable Long alertId,
-            @RequestBody AlertResolveRequest req
+            @PathVariable Long id,
+            Authentication authentication
     ) {
-        return alertService.resolve(alertId, req.getResolvedByUserId());
+        return alertService.resolve(id, authentication.getName());
+    }
+
+    // ✅ SEARCH / FILTERS  (هذا اللي يناديه الـ front)
+    @GetMapping
+    public List<AlertResponse> search(
+            @RequestParam(required = false) Boolean resolved,
+            @RequestParam(required = false) String severity,
+            @RequestParam(required = false) String alertType,
+            @RequestParam(required = false) String q
+    ) {
+        return alertService.search(resolved, severity, alertType, q);
     }
 }
